@@ -137,8 +137,31 @@ export function HostPanel({
     setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch {
-      setAuthError('No pudimos iniciar sesión con Google. Verifica que las ventanas emergentes estén permitidas.');
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      console.error('Firebase signInWithPopup error:', code, err);
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `El dominio "${hostname}" aún no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`,
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError('El navegador bloqueó la ventana emergente de Google. Permite ventanas emergentes para este sitio e intenta de nuevo.');
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthError('Se cerró la ventana de inicio de sesión antes de completar el acceso.');
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError('No hubo conexión con el servicio de autenticación. Revisa tu internet e intenta nuevamente.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError('El acceso con Google no está habilitado en la configuración de Firebase Authentication.');
+      } else {
+        setAuthError(
+          `No pudimos iniciar sesión con Google${code ? ` (${code})` : ''}. Verifica que las ventanas emergentes estén permitidas y que el dominio "${hostname}" esté autorizado en Firebase.`,
+        );
+      }
     }
   };
 

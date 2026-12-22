@@ -75,9 +75,11 @@ function InvitationApp() {
     };
   }, []);
 
-  // Cleanup audio on unmount
+  // Sync UI state with real mobile/desktop audio playback and cleanup on unmount
   useEffect(() => {
+    const unsubscribe = audioEngine.onPlayingChange(setIsPlaying);
     return () => {
+      unsubscribe();
       audioEngine.stopMusic();
     };
   }, []);

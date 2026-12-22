@@ -1,4 +1,5 @@
-// Delicate Web Audio API music-box & harp engine (zero external audio dependencies)
+// Mobile-first background music (HTML5 Audio with synthesized WAV lullabies)
+// + Web Audio API interactive sound effects for iOS Safari, Android, and desktop.
 
 export type MelodyTheme = 'musicbox' | 'harp';
 
@@ -9,36 +10,38 @@ interface NoteStep {
   harmony?: number;
 }
 
-// Gentle original lullaby in F major / warm pentatonic cadence (3/4 waltz feel)
+const SAMPLE_RATE = 22050;
+
+// Gentle original lullaby in F/C major (3/4 waltz feel)
 const MUSIC_BOX_MELODY: NoteStep[] = [
   // Phrase 1
-  { freq: 523.25, dur: 0.65, harmony: 261.63 }, // C5 + C4
-  { freq: 659.25, dur: 0.65 }, // E5
-  { freq: 783.99, dur: 0.85, harmony: 329.63 }, // G5 + E4
-  { freq: 698.46, dur: 0.55 }, // F5
-  { freq: 659.25, dur: 0.70, harmony: 293.66 }, // E5 + D4
-  { freq: 587.33, dur: 0.90 }, // D5
+  { freq: 523.25, dur: 0.62, harmony: 261.63 },
+  { freq: 659.25, dur: 0.62 },
+  { freq: 783.99, dur: 0.80, harmony: 329.63 },
+  { freq: 698.46, dur: 0.52 },
+  { freq: 659.25, dur: 0.66, harmony: 293.66 },
+  { freq: 587.33, dur: 0.84 },
   // Phrase 2
-  { freq: 523.25, dur: 0.65, harmony: 220.0 }, // C5 + A3
-  { freq: 587.33, dur: 0.65 }, // D5
-  { freq: 659.25, dur: 0.85, harmony: 261.63 }, // E5 + C4
-  { freq: 523.25, dur: 0.55 }, // C5
-  { freq: 440.0, dur: 0.75, harmony: 174.61 }, // A4 + F3
-  { freq: 523.25, dur: 1.05, harmony: 261.63 }, // C5 + C4
-  // Phrase 3 (lift)
-  { freq: 698.46, dur: 0.65, harmony: 293.66 }, // F5 + D4
-  { freq: 880.0, dur: 0.65 }, // A5
-  { freq: 783.99, dur: 0.85, harmony: 349.23 }, // G5 + F4
-  { freq: 659.25, dur: 0.55 }, // E5
-  { freq: 587.33, dur: 0.70, harmony: 246.94 }, // D5 + B3
-  { freq: 659.25, dur: 0.95 }, // E5
-  // Phrase 4 (tender resolve)
-  { freq: 523.25, dur: 0.60, harmony: 261.63 }, // C5
-  { freq: 659.25, dur: 0.60 }, // E5
-  { freq: 587.33, dur: 0.70, harmony: 293.66 }, // D5
-  { freq: 493.88, dur: 0.55 }, // B4
-  { freq: 523.25, dur: 1.35, harmony: 261.63 }, // C5 resolve
-  { freq: 0, dur: 0.45 }, // soft breath
+  { freq: 523.25, dur: 0.62, harmony: 220.0 },
+  { freq: 587.33, dur: 0.62 },
+  { freq: 659.25, dur: 0.80, harmony: 261.63 },
+  { freq: 523.25, dur: 0.52 },
+  { freq: 440.0, dur: 0.72, harmony: 174.61 },
+  { freq: 523.25, dur: 0.98, harmony: 261.63 },
+  // Phrase 3
+  { freq: 698.46, dur: 0.62, harmony: 293.66 },
+  { freq: 880.0, dur: 0.62 },
+  { freq: 783.99, dur: 0.80, harmony: 349.23 },
+  { freq: 659.25, dur: 0.52 },
+  { freq: 587.33, dur: 0.66, harmony: 246.94 },
+  { freq: 659.25, dur: 0.90 },
+  // Phrase 4
+  { freq: 523.25, dur: 0.58, harmony: 261.63 },
+  { freq: 659.25, dur: 0.58 },
+  { freq: 587.33, dur: 0.66, harmony: 293.66 },
+  { freq: 493.88, dur: 0.52 },
+  { freq: 523.25, dur: 1.35, harmony: 261.63 },
+  { freq: 0, dur: 0.45 },
 ];
 
 const HARP_ARPEGGIO_PROGRESSION: number[][] = [
@@ -48,20 +51,243 @@ const HARP_ARPEGGIO_PROGRESSION: number[][] = [
   [196.0, 246.94, 293.66, 392.0, 493.88, 587.33], // G6
 ];
 
+function setAudioSessionPlayback(): void {
+  try {
+    const nav = navigator as Navigator & {
+      audioSession?: { type: string };
+    };
+    if (nav.audioSession && nav.audioSession.type !== 'playback') {
+      nav.audioSession.type = 'playback';
+    }
+  } catch {
+    // Not supported on this browser
+  }
+}
+
+function addBellNote(
+  buffer: Float32Array,
+  startSec: number,
+  freq: number,
+  durSec: number,
+  amp: number,
+) {
+  if (freq <= 0) return;
+  const startIdx = Math.floor(startSec * SAMPLE_RATE);
+  const len = Math.floor(durSec * SAMPLE_RATE);
+  const attackSamples = Math.max(1, Math.floor(0.012 * SAMPLE_RATE));
+  const twoPiFreq = 2 * Math.PI * freq;
+
+  for (let i = 0; i < len; i++) {
+    const idx = startIdx + i;
+    if (idx >= buffer.length) break;
+    const t = i / SAMPLE_RATE;
+    const attack = i < attackSamples ? i / attackSamples : 1;
+    const decay = Math.exp(-t * (2.6 / Math.max(0.4, durSec)));
+    // Music-box fundamental + warm 2nd & subtle 3rd harmonic so small phone speakers carry it clearly
+    const fundamental = Math.sin(twoPiFreq * t);
+    const harmonic2 = Math.sin(twoPiFreq * 2 * t) * 0.28 * Math.exp(-t * 6.5);
+    const harmonic3 = Math.sin(twoPiFreq * 3 * t) * 0.08 * Math.exp(-t * 11.0);
+    buffer[idx] += (fundamental + harmonic2 + harmonic3) * attack * decay * amp;
+  }
+}
+
+function addHarpNote(
+  buffer: Float32Array,
+  startSec: number,
+  freq: number,
+  durSec: number,
+  amp: number,
+) {
+  if (freq <= 0) return;
+  const startIdx = Math.floor(startSec * SAMPLE_RATE);
+  const len = Math.floor(durSec * SAMPLE_RATE);
+  const attackSamples = Math.max(1, Math.floor(0.016 * SAMPLE_RATE));
+  const twoPiFreq = 2 * Math.PI * freq;
+
+  for (let i = 0; i < len; i++) {
+    const idx = startIdx + i;
+    if (idx >= buffer.length) break;
+    const t = i / SAMPLE_RATE;
+    const attack = i < attackSamples ? i / attackSamples : 1;
+    const decay = Math.exp(-t * (2.1 / Math.max(0.5, durSec)));
+    const s1 = Math.sin(twoPiFreq * t);
+    const s2 = Math.sin(twoPiFreq * 2 * t) * 0.22 * Math.exp(-t * 4.2);
+    const s3 = Math.sin(twoPiFreq * 3 * t) * 0.06 * Math.exp(-t * 8.0);
+    buffer[idx] += (s1 + s2 + s3) * attack * decay * amp;
+  }
+}
+
+function addSoftPad(
+  buffer: Float32Array,
+  startSec: number,
+  freq: number,
+  durSec: number,
+  amp: number,
+) {
+  if (freq <= 0) return;
+  const startIdx = Math.floor(startSec * SAMPLE_RATE);
+  const len = Math.floor(durSec * SAMPLE_RATE);
+  const twoPiFreq = 2 * Math.PI * freq;
+
+  for (let i = 0; i < len; i++) {
+    const idx = startIdx + i;
+    if (idx >= buffer.length) break;
+    const norm = i / len;
+    const env = Math.sin(Math.PI * norm);
+    buffer[idx] += Math.sin(twoPiFreq * (i / SAMPLE_RATE)) * env * amp;
+  }
+}
+
+function applySoftReverb(buffer: Float32Array): void {
+  const delays = [
+    { sec: 0.19, gain: 0.22 },
+    { sec: 0.37, gain: 0.14 },
+    { sec: 0.56, gain: 0.08 },
+  ];
+  for (const d of delays) {
+    const offset = Math.floor(d.sec * SAMPLE_RATE);
+    for (let i = offset; i < buffer.length; i++) {
+      buffer[i] += buffer[i - offset] * d.gain;
+    }
+  }
+}
+
+function encodeWavBlobUrl(samples: Float32Array): string {
+  // Normalize peak to a clean, warm -4.5 dBFS so tiny phone speakers sound clear and pleasant
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const v = Math.abs(samples[i]);
+    if (v > peak) peak = v;
+  }
+  const norm = peak > 0.001 ? 0.58 / peak : 1;
+
+  const byteLength = samples.length * 2;
+  const wav = new ArrayBuffer(44 + byteLength);
+  const view = new DataView(wav);
+
+  const writeString = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeString(0, 'RIFF');
+  view.setUint32(4, 36 + byteLength, true);
+  writeString(8, 'WAVE');
+  writeString(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // Linear PCM
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, SAMPLE_RATE, true);
+  view.setUint32(28, SAMPLE_RATE * 2, true); // byte rate
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  writeString(36, 'data');
+  view.setUint32(40, byteLength, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i] * norm));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+
+  return URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+}
+
+function buildMusicBoxLoopUrl(): string {
+  const totalDur = MUSIC_BOX_MELODY.reduce((sum, step) => sum + step.dur, 0) + 0.6;
+  const buffer = new Float32Array(Math.ceil(totalDur * SAMPLE_RATE));
+  let cursor = 0.08;
+
+  for (const step of MUSIC_BOX_MELODY) {
+    if (step.freq > 0) {
+      addBellNote(buffer, cursor, step.freq, Math.max(1.25, step.dur * 2.1), step.gain ?? 0.36);
+    }
+    if (step.harmony) {
+      addSoftPad(buffer, cursor, step.harmony, step.dur * 2.9, 0.09);
+      addHarpNote(buffer, cursor, step.harmony, Math.max(1.5, step.dur * 2.5), 0.16);
+    }
+    cursor += step.dur;
+  }
+
+  applySoftReverb(buffer);
+  return encodeWavBlobUrl(buffer);
+}
+
+function buildHarpLoopUrl(): string {
+  let cursor = 0.08;
+  const totalDur = HARP_ARPEGGIO_PROGRESSION.length * (5 * 0.40 + 0.95) + 1.2;
+  const buffer = new Float32Array(Math.ceil(totalDur * SAMPLE_RATE));
+
+  for (const chord of HARP_ARPEGGIO_PROGRESSION) {
+    addSoftPad(buffer, cursor, chord[0] * 0.5, 3.2, 0.11);
+    chord.forEach((freq, idx) => {
+      addHarpNote(buffer, cursor, freq, 2.3, 0.28);
+      if (idx === 5) {
+        addBellNote(buffer, cursor, freq * 2, 1.3, 0.12);
+      }
+      cursor += idx === 5 ? 0.95 : 0.40;
+    });
+  }
+
+  applySoftReverb(buffer);
+  return encodeWavBlobUrl(buffer);
+}
+
 class BabyShowerAudioEngine {
   private ctx: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
-  private musicGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
+  private audioEl: HTMLAudioElement | null = null;
+  private loopUrls: Partial<Record<MelodyTheme, string>> = {};
   private isPlaying = false;
   private sfxMuted = false;
   private theme: MelodyTheme = 'musicbox';
-  private timerId: number | null = null;
-  private stepIndex = 0;
   private lastTapAt = 0;
+  private listenersAttached = false;
+  private stateListeners = new Set<(playing: boolean) => void>();
+
+  public onPlayingChange(cb: (playing: boolean) => void): () => void {
+    this.stateListeners.add(cb);
+    return () => {
+      this.stateListeners.delete(cb);
+    };
+  }
+
+  private emitPlaying(playing: boolean): void {
+    this.isPlaying = playing;
+    this.stateListeners.forEach((cb) => cb(playing));
+  }
+
+  private getLoopUrl(theme: MelodyTheme): string {
+    if (!this.loopUrls[theme]) {
+      this.loopUrls[theme] =
+        theme === 'musicbox' ? buildMusicBoxLoopUrl() : buildHarpLoopUrl();
+    }
+    return this.loopUrls[theme]!;
+  }
+
+  private ensureAudioElement(): HTMLAudioElement | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.audioEl) {
+      const el = new Audio();
+      el.loop = true;
+      el.preload = 'auto';
+      el.volume = 0.85;
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.src = this.getLoopUrl(this.theme);
+      el.addEventListener('play', () => this.emitPlaying(true));
+      el.addEventListener('pause', () => this.emitPlaying(false));
+      this.audioEl = el;
+    }
+    return this.audioEl;
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
+    setAudioSessionPlayback();
+
     const AudioCtor =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -69,68 +295,98 @@ class BabyShowerAudioEngine {
 
     if (!this.ctx) {
       this.ctx = new AudioCtor();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.85;
-      this.masterGain.connect(this.ctx.destination);
-
-      this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = 0.34;
-      this.musicGain.connect(this.masterGain);
-
       this.sfxGain = this.ctx.createGain();
-      this.sfxGain.gain.value = 0.36;
-      this.sfxGain.connect(this.masterGain);
+      this.sfxGain.gain.value = 0.6;
+      this.sfxGain.connect(this.ctx.destination);
     }
 
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+    const state = this.ctx.state as string;
+    if (state === 'suspended' || state === 'interrupted') {
+      void this.ctx.resume().catch(() => {
+        // Browser may require another user gesture
+      });
     }
 
+    this.attachResumeListeners();
     return this.ctx;
   }
 
-  private playMusicBoxTone(freq: number, duration: number, volume = 0.24, dest?: AudioNode | null) {
+  private unlockIosWebAudio(): void {
     const ctx = this.ensureContext();
-    const target = dest ?? this.musicGain;
-    if (!ctx || !target || freq <= 0) return;
+    if (!ctx) return;
+    try {
+      // Play a 1-sample silent buffer synchronously inside the user gesture to unlock iOS Safari
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(0);
+    } catch {
+      // Ignore if already unlocked
+    }
+  }
+
+  private attachResumeListeners(): void {
+    if (this.listenersAttached || typeof document === 'undefined') return;
+    this.listenersAttached = true;
+
+    const resumeIfNeeded = () => {
+      if (this.ctx) {
+        const state = this.ctx.state as string;
+        if (state === 'suspended' || state === 'interrupted') {
+          void this.ctx.resume().catch(() => {});
+        }
+      }
+      if (this.isPlaying && this.audioEl && this.audioEl.paused) {
+        void this.audioEl.play().catch(() => {});
+      }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        resumeIfNeeded();
+      }
+    });
+    window.addEventListener('pageshow', resumeIfNeeded);
+  }
+
+  private playMusicBoxTone(freq: number, duration: number, volume = 0.34) {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain || freq <= 0) return;
 
     const now = ctx.currentTime;
-
-    // Fundamental sine bell
     const osc1 = ctx.createOscillator();
     osc1.type = 'sine';
     osc1.frequency.setValueAtTime(freq, now);
 
-    // Overtone shimmer (music box metallic glint)
     const osc2 = ctx.createOscillator();
     osc2.type = 'triangle';
     osc2.frequency.setValueAtTime(freq * 2, now);
 
     const env1 = ctx.createGain();
     env1.gain.setValueAtTime(0.0001, now);
-    env1.gain.exponentialRampToValueAtTime(volume, now + 0.018);
-    env1.gain.exponentialRampToValueAtTime(0.0001, now + duration * 2.1);
+    env1.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+    env1.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.9);
 
     const env2 = ctx.createGain();
     env2.gain.setValueAtTime(0.0001, now);
-    env2.gain.exponentialRampToValueAtTime(volume * 0.22, now + 0.01);
-    env2.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(0.65, duration));
+    env2.gain.exponentialRampToValueAtTime(volume * 0.25, now + 0.01);
+    env2.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(0.55, duration));
 
     osc1.connect(env1);
     osc2.connect(env2);
-    env1.connect(target);
-    env2.connect(target);
+    env1.connect(this.sfxGain);
+    env2.connect(this.sfxGain);
 
     osc1.start(now);
     osc2.start(now);
-    osc1.stop(now + duration * 2.15);
-    osc2.stop(now + Math.min(0.7, duration + 0.05));
+    osc1.stop(now + duration * 1.95);
+    osc2.stop(now + Math.min(0.6, duration + 0.04));
   }
 
-  private playHarpPluck(freq: number, duration = 1.9, volume = 0.2, dest?: AudioNode | null) {
+  private playHarpPluck(freq: number, duration = 1.4, volume = 0.28) {
     const ctx = this.ensureContext();
-    const target = dest ?? this.musicGain;
-    if (!ctx || !target || freq <= 0) return;
+    if (!ctx || !this.sfxGain || freq <= 0) return;
 
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
@@ -142,98 +398,66 @@ class BabyShowerAudioEngine {
 
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(freq * 4.5, now);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.4), now + duration * 0.85);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(460, freq * 1.4), now + duration * 0.85);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(target);
+    gain.connect(this.sfxGain);
 
     osc.start(now);
     osc.stop(now + duration + 0.05);
   }
 
-  private playWarmPad(freq: number, duration = 2.8) {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.musicGain) return;
-    const now = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.045, now + 0.65);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(this.musicGain);
-
-    osc.start(now);
-    osc.stop(now + duration + 0.08);
-  }
-
-  private scheduleNextStep = () => {
-    if (!this.isPlaying) return;
-
-    if (this.theme === 'musicbox') {
-      const note = MUSIC_BOX_MELODY[this.stepIndex % MUSIC_BOX_MELODY.length];
-      if (note.freq > 0) {
-        this.playMusicBoxTone(note.freq, note.dur, note.gain ?? 0.22, this.musicGain);
-      }
-      if (note.harmony) {
-        this.playWarmPad(note.harmony, note.dur * 3.1);
-        this.playHarpPluck(note.harmony, note.dur * 2.4, 0.11, this.musicGain);
-      }
-      this.stepIndex = (this.stepIndex + 1) % MUSIC_BOX_MELODY.length;
-      this.timerId = window.setTimeout(this.scheduleNextStep, Math.round(note.dur * 1000));
-    } else {
-      const chordIndex = Math.floor(this.stepIndex / 6) % HARP_ARPEGGIO_PROGRESSION.length;
-      const noteIdx = this.stepIndex % 6;
-      const chord = HARP_ARPEGGIO_PROGRESSION[chordIndex];
-      if (noteIdx === 0) {
-        this.playWarmPad(chord[0] * 0.5, 3.6);
-      }
-      this.playHarpPluck(chord[noteIdx], 2.2, 0.16, this.musicGain);
-      if (noteIdx === 5) {
-        this.playMusicBoxTone(chord[4] * 2, 1.1, 0.08, this.musicGain);
-      }
-      this.stepIndex += 1;
-      const delay = noteIdx === 5 ? 950 : 420;
-      this.timerId = window.setTimeout(this.scheduleNextStep, delay);
-    }
-  };
-
   public startMusic(): boolean {
-    const ctx = this.ensureContext();
-    if (!ctx) return false;
-    if (this.isPlaying) return true;
-    this.isPlaying = true;
-    this.stepIndex = 0;
-    this.scheduleNextStep();
+    setAudioSessionPlayback();
+    this.unlockIosWebAudio();
+
+    const el = this.ensureAudioElement();
+    if (!el) return false;
+
+    const targetSrc = this.getLoopUrl(this.theme);
+    if (el.src !== targetSrc) {
+      el.src = targetSrc;
+    }
+
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch((err) => {
+        console.warn('Mobile audio playback blocked:', err);
+        this.emitPlaying(false);
+      });
+    }
+    this.emitPlaying(true);
     return true;
   }
 
   public stopMusic(): void {
-    this.isPlaying = false;
-    if (this.timerId !== null) {
-      window.clearTimeout(this.timerId);
-      this.timerId = null;
+    if (this.audioEl) {
+      this.audioEl.pause();
     }
+    this.emitPlaying(false);
   }
 
   public setTheme(theme: MelodyTheme): void {
     this.theme = theme;
-    this.stepIndex = 0;
-    if (this.isPlaying) {
-      if (this.timerId !== null) {
-        window.clearTimeout(this.timerId);
+    const el = this.ensureAudioElement();
+    if (!el) return;
+
+    const wasPlaying = this.isPlaying;
+    el.src = this.getLoopUrl(theme);
+    el.currentTime = 0;
+
+    if (wasPlaying) {
+      const p = el.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          this.emitPlaying(false);
+        });
       }
-      this.scheduleNextStep();
     }
   }
 
@@ -255,36 +479,33 @@ class BabyShowerAudioEngine {
 
   public playOpeningFanfare(): void {
     if (this.sfxMuted) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    this.unlockIosWebAudio();
     const arp = [523.25, 659.25, 783.99, 1046.5, 1318.51];
     arp.forEach((freq, idx) => {
       window.setTimeout(() => {
-        this.playMusicBoxTone(freq, 1.1, 0.17, this.sfxGain);
-      }, idx * 85);
+        this.playMusicBoxTone(freq, 0.95, 0.24);
+      }, idx * 80);
     });
   }
 
   public playButterflyChime(index = 0): void {
     if (this.sfxMuted) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    this.unlockIosWebAudio();
     const scale = [783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
     const base = scale[Math.abs(index) % scale.length];
-    this.playMusicBoxTone(base, 0.72, 0.16, this.sfxGain);
+    this.playMusicBoxTone(base, 0.68, 0.26);
     window.setTimeout(() => {
-      this.playMusicBoxTone(base * 1.25, 0.55, 0.09, this.sfxGain);
+      this.playMusicBoxTone(base * 1.25, 0.52, 0.14);
     }, 60);
   }
 
   public playButterflyBurst(): void {
     if (this.sfxMuted) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    this.unlockIosWebAudio();
     const notes = [587.33, 739.99, 880.0, 1046.5, 1174.66, 1479.98, 1760.0];
     notes.forEach((freq, idx) => {
       window.setTimeout(() => {
-        this.playHarpPluck(freq, 1.0, 0.12, this.sfxGain);
+        this.playHarpPluck(freq, 0.95, 0.18);
       }, idx * 55);
     });
   }
@@ -294,21 +515,18 @@ class BabyShowerAudioEngine {
     const now = Date.now();
     if (now - this.lastTapAt < 90) return;
     this.lastTapAt = now;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    this.playMusicBoxTone(880.0, 0.28, 0.07, this.sfxGain);
+    this.playMusicBoxTone(880.0, 0.26, 0.12);
   }
 
   public playRsvpCelebration(): void {
     if (this.sfxMuted) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    this.unlockIosWebAudio();
     const chord = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51, 1567.98];
     chord.forEach((freq, idx) => {
       window.setTimeout(() => {
-        this.playMusicBoxTone(freq, 1.25, 0.15, this.sfxGain);
+        this.playMusicBoxTone(freq, 1.1, 0.22);
         if (idx % 2 === 0) {
-          this.playHarpPluck(freq * 0.5, 1.6, 0.1, this.sfxGain);
+          this.playHarpPluck(freq * 0.5, 1.4, 0.14);
         }
       }, idx * 80);
     });

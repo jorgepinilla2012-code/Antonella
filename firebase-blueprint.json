@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "InvitationSettings": {
+      "title": "InvitationSettings",
+      "description": "Publicly readable event details for the baby shower invitation, editable only by the verified host admin.",
+      "type": "object",
+      "properties": {
+        "babyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Name of the baby being celebrated."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Poetic invitation subtitle."
+        },
+        "eventDateIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?$",
+          "description": "Local ISO date-time string for the event countdown and calendar export."
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Formatted human-readable event date in Spanish."
+        },
+        "timeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Formatted human-readable event start time."
+        },
+        "venueName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Name of the venue."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Street address of the venue."
+        },
+        "dressCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Suggested dress code description."
+        },
+        "giftNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Optional note about gifts or baby registry."
+        },
+        "hostSignature": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Signature line from the parents or hosts."
+        },
+        "rsvpDeadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Human-readable RSVP confirmation deadline."
+        },
+        "welcomeMessage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Warm invitation message displayed to guests."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last edit."
+        }
+      },
+      "required": [
+        "babyName",
+        "subtitle",
+        "eventDateIso",
+        "dateLabel",
+        "timeLabel",
+        "venueName",
+        "address",
+        "dressCode",
+        "giftNote",
+        "hostSignature",
+        "rsvpDeadline",
+        "welcomeMessage",
+        "updatedAt"
+      ]
+    },
+    "RsvpResponse": {
+      "title": "RsvpResponse",
+      "description": "Private guest RSVP confirmation containing attendance details and optional contact phone. Write-only for public guests; readable and manageable strictly by the host admin.",
+      "type": "object",
+      "properties": {
+        "guestName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Full name of the invited guest."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Optional contact phone or WhatsApp number (PII isolated in private collection)."
+        },
+        "attending": {
+          "type": "string",
+          "enum": ["yes", "no"],
+          "description": "Whether the guest will attend."
+        },
+        "guestCount": {
+          "type": "number",
+          "description": "Number of attending guests (0 when not attending, 1 to 10 when attending)."
+        },
+        "companions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional names of accompanying family members."
+        },
+        "dietaryNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Optional dietary restrictions or allergies."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Optional private note or warm wish for the family."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the RSVP was submitted."
+        }
+      },
+      "required": [
+        "guestName",
+        "phone",
+        "attending",
+        "guestCount",
+        "companions",
+        "dietaryNote",
+        "message",
+        "createdAt"
+      ]
+    },
+    "PublicWish": {
+      "title": "PublicWish",
+      "description": "Publicly visible baby shower guestbook wish containing no PII.",
+      "type": "object",
+      "properties": {
+        "guestName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Display name of the guest leaving the wish."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 360,
+          "description": "Sweet wish message for baby Antonella and her parents."
+        },
+        "butterflyColor": {
+          "type": "string",
+          "enum": ["lilac", "blush", "champagne", "mauve"],
+          "description": "Decorative butterfly color token associated with the wish card."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Marks the guestbook wish as publicly readable on the invitation wall."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the wish was posted."
+        }
+      },
+      "required": ["guestName", "message", "butterflyColor", "visibility", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted host administrator marker document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["host"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/InvitationSettings"
+      },
+      "description": "Stores the single public invitation configuration document at /settings/invitation."
+    },
+    "/rsvps/{rsvpId}": {
+      "schema": {
+        "$ref": "#/entities/RsvpResponse"
+      },
+      "description": "Stores private RSVP submissions. Guests may create validated confirmations; only the verified host admin may read, list, update, or delete."
+    },
+    "/publicWishes/{wishId}": {
+      "schema": {
+        "$ref": "#/entities/PublicWish"
+      },
+      "description": "Stores public non-PII baby shower wishes displayed on the guestbook wall. Publicly readable; guests may create validated wishes; only the host admin may delete."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Read-only admin lookup collection. Cannot be modified by clients."
+    }
+  }
+}

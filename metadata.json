@@ -1,0 +1,6 @@
+{
+  "name": "Baby Shower de Antonella",
+  "description": "Invitación interactiva de Baby Shower con temática de mariposas, música de fondo, animaciones y confirmación de asistencia en línea.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

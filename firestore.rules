@@ -1,0 +1,142 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened helper primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'jorgepinilla2012@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation blueprint: InvitationSettings
+    function isValidInvitationSettings(data) {
+      return data.keys().hasAll([
+        'babyName', 'subtitle', 'eventDateIso', 'dateLabel', 'timeLabel',
+        'venueName', 'address', 'dressCode', 'giftNote', 'hostSignature',
+        'rsvpDeadline', 'welcomeMessage', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'babyName', 'subtitle', 'eventDateIso', 'dateLabel', 'timeLabel',
+        'venueName', 'address', 'dressCode', 'giftNote', 'hostSignature',
+        'rsvpDeadline', 'welcomeMessage', 'updatedAt'
+      ]) &&
+      data.babyName is string && data.babyName.size() >= 1 && data.babyName.size() <= 60 &&
+      data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 120 &&
+      data.eventDateIso is string && data.eventDateIso.size() >= 10 && data.eventDateIso.size() <= 40 &&
+      data.eventDateIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?$') &&
+      data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 80 &&
+      data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 40 &&
+      data.venueName is string && data.venueName.size() >= 1 && data.venueName.size() <= 100 &&
+      data.address is string && data.address.size() >= 1 && data.address.size() <= 180 &&
+      data.dressCode is string && data.dressCode.size() >= 1 && data.dressCode.size() <= 160 &&
+      data.giftNote is string && data.giftNote.size() <= 240 &&
+      data.hostSignature is string && data.hostSignature.size() >= 1 && data.hostSignature.size() <= 100 &&
+      data.rsvpDeadline is string && data.rsvpDeadline.size() >= 1 && data.rsvpDeadline.size() <= 80 &&
+      data.welcomeMessage is string && data.welcomeMessage.size() >= 1 && data.welcomeMessage.size() <= 500 &&
+      data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // Validation blueprint: RsvpResponse
+    function isValidRsvp(data) {
+      return data.keys().hasAll([
+        'guestName', 'phone', 'attending', 'guestCount',
+        'companions', 'dietaryNote', 'message', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'guestName', 'phone', 'attending', 'guestCount',
+        'companions', 'dietaryNote', 'message', 'createdAt'
+      ]) &&
+      data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 100 &&
+      data.phone is string && data.phone.size() <= 30 &&
+      data.attending is string && data.attending in ['yes', 'no'] &&
+      data.guestCount is int && (
+        (data.attending == 'yes' && data.guestCount >= 1 && data.guestCount <= 10) ||
+        (data.attending == 'no' && data.guestCount == 0)
+      ) &&
+      data.companions is string && data.companions.size() <= 200 &&
+      data.dietaryNote is string && data.dietaryNote.size() <= 240 &&
+      data.message is string && data.message.size() <= 400 &&
+      data.createdAt is timestamp;
+    }
+
+    // Validation blueprint: PublicWish (strictly non-PII)
+    function isValidPublicWish(data) {
+      return data.keys().hasAll(['guestName', 'message', 'butterflyColor', 'visibility', 'createdAt']) &&
+      data.keys().hasOnly(['guestName', 'message', 'butterflyColor', 'visibility', 'createdAt']) &&
+      data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 80 &&
+      data.message is string && data.message.size() >= 2 && data.message.size() <= 360 &&
+      data.butterflyColor is string && data.butterflyColor in ['lilac', 'blush', 'champagne', 'mauve'] &&
+      data.visibility is string && data.visibility == 'public' &&
+      data.createdAt is timestamp;
+    }
+
+    // Trusted host admin registry (read self only, no client writes)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Public invitation configuration (writable strictly by verified host admin)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'invitation';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'invitation' && isValidInvitationSettings(incoming()) && isAdmin();
+      allow update: if isValidId(settingId) && settingId == 'invitation' && isValidInvitationSettings(incoming()) && isAdmin();
+      allow delete: if false;
+    }
+
+    // Private RSVP responses (PII isolated: guests can create validated records, only host admin can read/manage)
+    match /rsvps/{rsvpId} {
+      allow get: if isValidId(rsvpId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(rsvpId) &&
+        isValidRsvp(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(rsvpId) &&
+        isValidRsvp(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['attending', 'guestCount', 'companions', 'dietaryNote', 'message', 'phone', 'guestName']) &&
+        isAdmin();
+      allow delete: if isValidId(rsvpId) && isAdmin();
+    }
+
+    // Public baby shower guestbook wishes (non-PII, query-enforced visibility)
+    match /publicWishes/{wishId} {
+      allow get: if isValidId(wishId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isValidId(wishId) &&
+        isValidPublicWish(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(wishId) && isAdmin();
+    }
+  }
+}

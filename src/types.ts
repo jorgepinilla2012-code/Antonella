@@ -1,4 +1,4 @@
-import heroAngelImg from './assets/images/hero_angel_mariposas_1797984089421.jpg';
+import heroAngelImg from './assets/images/hero_bebe_angel_mariposas_1797985607474.jpg';
 
 export type ButterflyColor = 'lilac' | 'blush' | 'champagne' | 'mauve';
 
@@ -46,7 +46,7 @@ export const EVENT_PHOTOS = {
   angel: {
     src: heroAngelImg,
     title: 'Nuestro pequeño ángel Antonella',
-    caption: 'Un jardín encantado de mariposas en tonos lila, rosa palo, marfil y dorado.',
+    caption: '',
   },
   cake: {
     src: '/assets/aistudio/WhatsApp_Image_2026-12-22_at_8.12.45_AM_a779f4ed.jpeg',

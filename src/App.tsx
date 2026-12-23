@@ -442,7 +442,7 @@ function InvitationApp() {
           {/* Full-width Countdown Row */}
           <div className="mt-16 pt-2">
             <p className="text-center text-xs tracking-[0.18em] text-[#7E5B7C] mb-4">
-              Faltan para recibir a {settings.babyName}
+              Faltan para la celebración
             </p>
             <CountdownTimer eventDateIso={settings.eventDateIso} />
           </div>
@@ -623,9 +623,11 @@ function InvitationApp() {
               <p className="font-display text-2xl font-semibold text-[#5D3F5B]">
                 {lightboxPhoto.title}
               </p>
-              <p className="text-xs text-[#6B5869] mt-1">
-                {lightboxPhoto.caption}
-              </p>
+              {lightboxPhoto.caption && (
+                <p className="text-xs text-[#6B5869] mt-1">
+                  {lightboxPhoto.caption}
+                </p>
+              )}
             </div>
           </div>
         </div>

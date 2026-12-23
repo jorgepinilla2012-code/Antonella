@@ -1,4 +1,4 @@
-import heroAngelImg from './assets/images/hero_bebe_angel_mariposas_1797985607474.jpg';
+import heroAngelImg from './assets/images/hero_antonella_angel_castano_1797986070335.jpg';
 
 export type ButterflyColor = 'lilac' | 'blush' | 'champagne' | 'mauve';
 
@@ -45,7 +45,7 @@ export interface PublicWish {
 export const EVENT_PHOTOS = {
   angel: {
     src: heroAngelImg,
-    title: 'Nuestro pequeño ángel Antonella',
+    title: 'Nuestra pequeña Antonella',
     caption: '',
   },
   cake: {

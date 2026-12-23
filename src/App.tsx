@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { CalendarPlus, Check, Copy, MapPin, X } from 'lucide-react';
 import {
@@ -311,23 +312,97 @@ function InvitationApp() {
                   className="absolute -inset-2 arch-frame border border-[#C8A569]/45 pointer-events-none"
                 />
 
-                {/* Clickable hero arch image */}
+                {/* Radiant pulsing halo aura behind the arch */}
+                <div
+                  aria-hidden="true"
+                  className="angel-halo-pulse pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 w-[78%] h-[42%] rounded-full bg-[radial-gradient(circle,rgba(255,246,220,0.72)_0%,rgba(218,187,228,0.28)_45%,transparent_72%)] blur-md"
+                />
+
+                {/* Clickable animated angel garden arch image */}
                 <button
                   type="button"
                   onClick={(e) => {
                     audioEngine.playButterflyChime(0);
-                    triggerBurst(e.clientX, e.clientY, 7);
-                    setLightboxPhoto(EVENT_PHOTOS.cake);
+                    triggerBurst(e.clientX, e.clientY, 10);
+                    setLightboxPhoto(EVENT_PHOTOS.angel);
                   }}
-                  className="group relative block w-full aspect-[3/4] arch-frame overflow-hidden bg-gradient-to-b from-[#EFE6F3] to-[#F5E7EC] border border-[#E2D3DF] shadow-[0_26px_54px_-26px_rgba(93,63,91,0.3)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8A569]"
-                  aria-label="Ver foto del pastel de mariposas en tamaño completo"
+                  className="group relative block w-full aspect-[3/4] arch-frame overflow-hidden bg-gradient-to-b from-[#EFE6F3] to-[#F5E7EC] border border-[#E2D3DF] shadow-[0_26px_54px_-26px_rgba(93,63,91,0.32)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8A569]"
+                  aria-label="Ver ilustración animada del ángel en el jardín de mariposas en tamaño completo"
                 >
                   <img
-                    src={EVENT_PHOTOS.cake.src}
-                    alt={EVENT_PHOTOS.cake.title}
+                    src={EVENT_PHOTOS.angel.src}
+                    alt={EVENT_PHOTOS.angel.title}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    className="angel-living-motion w-full h-full object-cover object-top"
                   />
+
+                  {/* Soft luminous sunlight sheen gliding across the garden */}
+                  <span
+                    aria-hidden="true"
+                    className="garden-sheen pointer-events-none absolute inset-y-0 -left-1/3 w-2/5 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+                  />
+
+                  {/* Drifting golden garden light motes */}
+                  {[
+                    { left: '16%', bottom: '18%', size: 5, dx: '14px', dur: '5.4s', delay: '0s', bg: '#FFF3D2' },
+                    { left: '28%', bottom: '28%', size: 4, dx: '-10px', dur: '4.8s', delay: '1.2s', bg: '#FFFFFF' },
+                    { left: '44%', bottom: '14%', size: 5, dx: '12px', dur: '6.1s', delay: '2.4s', bg: '#F7DFAC' },
+                    { left: '66%', bottom: '22%', size: 4, dx: '-14px', dur: '5.2s', delay: '0.7s', bg: '#FFFFFF' },
+                    { left: '78%', bottom: '32%', size: 5, dx: '8px', dur: '5.8s', delay: '1.9s', bg: '#F2D2DE' },
+                    { left: '54%', bottom: '56%', size: 3.5, dx: '-12px', dur: '4.6s', delay: '3.0s', bg: '#FFF4D8' },
+                    { left: '22%', bottom: '62%', size: 4, dx: '16px', dur: '5.5s', delay: '2.1s', bg: '#E3C9F0' },
+                    { left: '74%', bottom: '64%', size: 3.5, dx: '-8px', dur: '4.9s', delay: '0.4s', bg: '#FFF3D2' },
+                  ].map((mote, idx) => (
+                    <span
+                      key={idx}
+                      aria-hidden="true"
+                      className="garden-mote pointer-events-none absolute rounded-full shadow-[0_0_8px_rgba(255,244,210,0.9)]"
+                      style={
+                        {
+                          left: mote.left,
+                          bottom: mote.bottom,
+                          width: `${mote.size}px`,
+                          height: `${mote.size}px`,
+                          backgroundColor: mote.bg,
+                          '--mote-dx': mote.dx,
+                          '--mote-dur': mote.dur,
+                          '--mote-delay': mote.delay,
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+
+                  {/* 6 animated SVG butterflies flying continuously in smooth orbits around the angel */}
+                  {[
+                    { orbit: 'angel-orbit-1', color: 'lilac' as const, size: 30, flap: '0.42s', dur: '11.5s', delay: '0s', top: '44%', left: '50%' },
+                    { orbit: 'angel-orbit-2', color: 'blush' as const, size: 26, flap: '0.38s', dur: '13.2s', delay: '-3.4s', top: '44%', left: '50%' },
+                    { orbit: 'angel-orbit-3', color: 'champagne' as const, size: 24, flap: '0.46s', dur: '10.4s', delay: '-1.8s', top: '46%', left: '50%' },
+                    { orbit: 'angel-orbit-4', color: 'mauve' as const, size: 28, flap: '0.44s', dur: '14.8s', delay: '-5.2s', top: '42%', left: '50%' },
+                    { orbit: 'angel-orbit-1', color: 'champagne' as const, size: 21, flap: '0.36s', dur: '11.5s', delay: '-5.8s', top: '45%', left: '50%' },
+                    { orbit: 'angel-orbit-2', color: 'lilac' as const, size: 22, flap: '0.40s', dur: '13.2s', delay: '-8.6s', top: '43%', left: '50%' },
+                  ].map((bf, idx) => (
+                    <span
+                      key={idx}
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -ml-4 -mt-3 ${bf.orbit}`}
+                      style={
+                        {
+                          top: bf.top,
+                          left: bf.left,
+                          '--orbit-dur': bf.dur,
+                          '--orbit-delay': bf.delay,
+                        } as CSSProperties
+                      }
+                    >
+                      <ButterflySvg
+                        color={bf.color}
+                        size={bf.size}
+                        flapSpeed={bf.flap}
+                        idSuffix={`angel-orb-${idx}`}
+                      />
+                    </span>
+                  ))}
+
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#3F2A3E]/55 via-[#3F2A3E]/15 to-transparent" />
                   <span className="pointer-events-none absolute bottom-4 inset-x-4 text-center text-xs text-white/95 tracking-wide">
                     Toca la imagen o las mariposas para interactuar

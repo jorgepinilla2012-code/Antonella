@@ -157,6 +157,100 @@
   }
 }
 
+@keyframes angelFloat {
+  0%, 100% {
+    transform: scale(1.02) translate3d(0px, 0px, 0px);
+  }
+  50% {
+    transform: scale(1.065) translate3d(0px, -6px, 0px);
+  }
+}
+
+@keyframes haloPulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes gardenSheen {
+  0% {
+    opacity: 0;
+    transform: translate3d(-120%, -10%, 0) rotate(18deg);
+  }
+  18% {
+    opacity: 0.32;
+  }
+  42%, 100% {
+    opacity: 0;
+    transform: translate3d(160%, 10%, 0) rotate(18deg);
+  }
+}
+
+@keyframes moteRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0px, 16px, 0px) scale(0.6);
+  }
+  25% {
+    opacity: 0.92;
+  }
+  75% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--mote-dx, 14px), -88px, 0px) scale(1.1);
+  }
+}
+
+/* Smooth elliptical / figure-8 flight paths circling around the angel */
+@keyframes orbitFlight1 {
+  0%   { transform: translate3d(-118px, -18px, 0) scale(0.86) rotate(14deg); opacity: 0.85; }
+  12%  { transform: translate3d(-86px, -88px, 0) scale(0.95) rotate(24deg); opacity: 0.96; }
+  25%  { transform: translate3d(0px, -118px, 0) scale(0.88) rotate(8deg); opacity: 0.92; }
+  38%  { transform: translate3d(92px, -82px, 0) scale(0.94) rotate(-18deg); opacity: 0.98; }
+  50%  { transform: translate3d(122px, -6px, 0) scale(1.04) rotate(-26deg); opacity: 1; }
+  62%  { transform: translate3d(88px, 74px, 0) scale(0.98) rotate(-12deg); opacity: 0.94; }
+  75%  { transform: translate3d(-8px, 98px, 0) scale(0.90) rotate(10deg); opacity: 0.88; }
+  88%  { transform: translate3d(-96px, 54px, 0) scale(0.94) rotate(22deg); opacity: 0.94; }
+  100% { transform: translate3d(-118px, -18px, 0) scale(0.86) rotate(14deg); opacity: 0.85; }
+}
+
+@keyframes orbitFlight2 {
+  0%   { transform: translate3d(104px, -74px, 0) scale(0.95) rotate(-22deg); opacity: 0.94; }
+  14%  { transform: translate3d(34px, -126px, 0) scale(0.82) rotate(-8deg); opacity: 0.82; }
+  28%  { transform: translate3d(-72px, -102px, 0) scale(0.92) rotate(20deg); opacity: 0.96; }
+  42%  { transform: translate3d(-126px, -22px, 0) scale(1.02) rotate(28deg); opacity: 1; }
+  56%  { transform: translate3d(-86px, 68px, 0) scale(0.96) rotate(14deg); opacity: 0.95; }
+  70%  { transform: translate3d(18px, 108px, 0) scale(0.88) rotate(-12deg); opacity: 0.84; }
+  85%  { transform: translate3d(118px, 34px, 0) scale(0.98) rotate(-24deg); opacity: 0.98; }
+  100% { transform: translate3d(104px, -74px, 0) scale(0.95) rotate(-22deg); opacity: 0.94; }
+}
+
+@keyframes orbitFlight3 {
+  0%   { transform: translate3d(-94px, 62px, 0) scale(0.92) rotate(18deg); opacity: 0.9; }
+  20%  { transform: translate3d(-128px, -36px, 0) scale(0.82) rotate(28deg); opacity: 0.8; }
+  40%  { transform: translate3d(-18px, -106px, 0) scale(0.95) rotate(6deg); opacity: 0.95; }
+  58%  { transform: translate3d(96px, -44px, 0) scale(1.06) rotate(-22deg); opacity: 1; }
+  78%  { transform: translate3d(72px, 78px, 0) scale(0.94) rotate(-14deg); opacity: 0.92; }
+  100% { transform: translate3d(-94px, 62px, 0) scale(0.92) rotate(18deg); opacity: 0.9; }
+}
+
+@keyframes orbitFlight4 {
+  0%   { transform: translate3d(84px, 52px, 0) scale(0.88) rotate(-16deg); opacity: 0.88; }
+  18%  { transform: translate3d(132px, -42px, 0) scale(0.94) rotate(-28deg); opacity: 0.96; }
+  36%  { transform: translate3d(48px, -134px, 0) scale(0.78) rotate(-10deg); opacity: 0.78; }
+  54%  { transform: translate3d(-64px, -124px, 0) scale(0.86) rotate(14deg); opacity: 0.9; }
+  72%  { transform: translate3d(-112px, 16px, 0) scale(1.02) rotate(24deg); opacity: 1; }
+  88%  { transform: translate3d(-24px, 92px, 0) scale(0.92) rotate(-8deg); opacity: 0.92; }
+  100% { transform: translate3d(84px, 52px, 0) scale(0.88) rotate(-16deg); opacity: 0.88; }
+}
+
 .butterfly-wing-left {
   transform-box: fill-box;
   transform-origin: right center;
@@ -193,6 +287,51 @@
   animation: gentleHover 4.6s ease-in-out infinite;
 }
 
+.angel-living-motion {
+  animation: angelFloat 10.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.angel-halo-pulse {
+  animation: haloPulse 5.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.garden-sheen {
+  animation: gardenSheen 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.garden-mote {
+  animation: moteRise var(--mote-dur, 5.2s) ease-in-out infinite;
+  animation-delay: var(--mote-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.angel-orbit-1 {
+  animation: orbitFlight1 var(--orbit-dur, 11.5s) linear infinite;
+  animation-delay: var(--orbit-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.angel-orbit-2 {
+  animation: orbitFlight2 var(--orbit-dur, 13s) linear infinite;
+  animation-delay: var(--orbit-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.angel-orbit-3 {
+  animation: orbitFlight3 var(--orbit-dur, 10.2s) linear infinite;
+  animation-delay: var(--orbit-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.angel-orbit-4 {
+  animation: orbitFlight4 var(--orbit-dur, 14.5s) linear infinite;
+  animation-delay: var(--orbit-delay, 0s);
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .butterfly-wing-left,
   .butterfly-wing-right,
@@ -201,7 +340,15 @@
   .float-path-c,
   .gentle-hover,
   .burst-butterfly,
-  .sparkle-dot {
+  .sparkle-dot,
+  .angel-living-motion,
+  .angel-halo-pulse,
+  .garden-sheen,
+  .garden-mote,
+  .angel-orbit-1,
+  .angel-orbit-2,
+  .angel-orbit-3,
+  .angel-orbit-4 {
     animation: none !important;
   }
 
